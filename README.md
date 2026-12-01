@@ -51,6 +51,32 @@ dune build @fmt          # dune build @fmt --auto-promote to rewrite
 
 The built binary is also available at `_build/install/default/bin/absensi`.
 
+## Install
+
+Install per-user into `~/.local` (no root or opam required):
+
+```sh
+devenv shell
+
+dune build
+dune install --prefix "$HOME/.local"
+```
+
+This creates `~/.local/bin/absensi`. Make sure that directory is on your `PATH`, then run `absensi` from anywhere. Re-run the install after rebuilding, or remove it with:
+
+```sh
+dune uninstall --prefix "$HOME/.local"
+```
+
+To copy only the executable instead of installing the library metadata:
+
+```sh
+devenv shell -- dune build
+install -Dm755 _build/install/default/bin/absensi ~/.local/bin/absensi
+```
+
+The binary is linked against this devenv/Nix environment, so build it on each machine rather than copying it to a machine without those Nix store paths.
+
 ## Exit codes
 
 | Code | Meaning |
