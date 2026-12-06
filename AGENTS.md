@@ -10,12 +10,12 @@ OCaml is gone; this is a Go CLI. `absensi <header_name> <csv1> <csv2>` prints cs
 
 ## Commands
 
-The toolchain comes from devbox (`devbox.json` pins `go@1.27`); there is no system Go install to rely on. A stale shell will not see `go`, so either enter `devbox shell` or prefix commands:
+The toolchain comes from devbox (`devbox.json` pins `go@1.27`); there is no system Go install to rely on. A stale shell will not see `go`, so either enter `devbox shell` or prefix commands. `devbox.json` deliberately defines no scripts — invoke the tools directly:
 
-- `devbox run build` — builds `./absensi`
-- `devbox run test` — `go test ./...`
-- `devbox run vet` — `go vet ./...`
-- `devbox run fmt` — `gofmt -l .`
+- `devbox run -- go build -o absensi .` — builds `./absensi`
+- `devbox run -- go test ./...`
+- `devbox run -- go vet ./...`
+- `devbox run -- gofmt -l .`
 - `devbox run -- go test ./internal/csvdiff -run TestSelectMissing -v` — single package/tests
 - `devbox run -- go run . id a.csv b.csv`
 

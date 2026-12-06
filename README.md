@@ -41,21 +41,21 @@ CSV parsing and serialization use the Go standard library (`encoding/csv`). Quot
 The Go toolchain is provided by [devbox](https://www.jetify.com/devbox); no system Go install is required.
 
 ```sh
-devbox install          # fetch the pinned toolchain once
-devbox run build        # builds ./absensi
-devbox run test         # go test ./...
-devbox run vet          # go vet ./...
-devbox run fmt          # gofmt -l . (lists files that need formatting)
+devbox install                          # fetch the pinned toolchain once
+devbox run -- go build -o absensi .     # builds ./absensi
+devbox run -- go test ./...
+devbox run -- go vet ./...
+devbox run -- gofmt -l .                # lists files that need formatting
 ```
 
-For an interactive shell with `go` on `PATH`, use `devbox shell`. Individual commands can also be run directly with `devbox run -- go test ./...`.
+For an interactive shell with `go` on `PATH`, use `devbox shell` and run the commands without the `devbox run --` prefix.
 
 ## Install
 
 Build with devbox and copy the binary somewhere on `PATH`:
 
 ```sh
-devbox run build
+devbox run -- go build -o absensi .
 install -Dm755 absensi ~/.local/bin/absensi
 ```
 
