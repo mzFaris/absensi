@@ -38,31 +38,33 @@ CSV parsing and serialization use the Go standard library (`encoding/csv`). Quot
 
 ## Build and test
 
-The Go toolchain is provided by [devbox](https://www.jetify.com/devbox); no system Go install is required.
+The Go toolchain is provided by [devbox](https://www.jetify.com/devbox); no system Go install is required. Enter the dev shell first, then run the usual Go commands:
 
 ```sh
-devbox install                          # fetch the pinned toolchain once
-devbox run -- go build -o absensi .     # builds ./absensi
-devbox run -- go test ./...
-devbox run -- go vet ./...
-devbox run -- gofmt -l .                # lists files that need formatting
+devbox install     # fetch the pinned toolchain once
+devbox shell
+
+go build -o absensi .
+go test ./...
+go vet ./...
+gofmt -l .         # lists files that need formatting
 ```
 
-For an interactive shell with `go` on `PATH`, use `devbox shell` and run the commands without the `devbox run --` prefix.
+Leave the shell with `exit`.
 
 ## Install
 
-Build with devbox and copy the binary somewhere on `PATH`:
+From inside `devbox shell`, build and copy the binary somewhere on `PATH`:
 
 ```sh
-devbox run -- go build -o absensi .
+go build -o absensi .
 install -Dm755 absensi ~/.local/bin/absensi
 ```
 
 Or let the Go toolchain do it:
 
 ```sh
-devbox run -- env GOBIN="$HOME/.local/bin" go install .
+GOBIN="$HOME/.local/bin" go install .
 ```
 
 Remove it with `rm ~/.local/bin/absensi`.
