@@ -1,3 +1,0 @@
-(library
- (name absensi)
- (libraries csv))

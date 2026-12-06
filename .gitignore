@@ -1,15 +1,11 @@
-# Dune
-_build
+# Build output
+/absensi
 
-# Devenv
-.devenv*
-devenv.local.nix
-devenv.local.yaml
+# Devbox
+.devbox/
 
 # direnv
 .direnv
 
 # pre-commit
 .pre-commit-config.yaml
-
-inputs

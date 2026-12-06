@@ -1,29 +1,31 @@
 # AGENTS.md
 
-OCaml CLI: `absensi <header_name> <csv1> <csv2>` prints csv1's header plus every row whose value in the named column does not appear in csv2. Built with Dune; CSV I/O comes from ocaml-csv.
+OCaml is gone; this is a Go CLI. `absensi <header_name> <csv1> <csv2>` prints csv1's header plus every row whose value in the named column does not appear in csv2. CSV I/O uses the standard library; there are no third-party modules and no `go.sum`.
 
 ## Layout
 
-- `lib/csv_diff.ml` — `select_missing : ... -> (t, error) result`: compares rows by the named column, keeps csv1 order and duplicates. Errors are `Empty_csv1` / `Missing_column`, rendered by `error_message`.
-- `bin/main.ml` — CLI and error plumbing; returns `(unit, failure) result`, exit 1 for I/O errors, 2 for usage/CSV/header errors.
-- `test/test_csv.ml` — unit tests for parsing, rendering, and row selection.
+- `internal/csvdiff/csvdiff.go` — `SelectMissing(headerName string, base, other [][]string) ([][]string, error)`: compares rows by the named column, keeps csv1 order and duplicates. Errors are `ErrEmptyCSV1` / `*MissingColumnError`, rendered by `Error()`.
+- `main.go` — CLI, CSV load/write, and exit code mapping; `run(args, stdout, stderr) int` is the testable entrypoint behind `main`.
+- `internal/csvdiff/csvdiff_test.go`, `main_test.go` — unit tests for selection, parsing/rendering, and end-to-end exit codes.
 
 ## Commands
 
-All tooling is devenv-provided; `opam` is not installed. A stale shell will not see `csv` or the OCaml toolchain, so prefix commands with `devenv shell --`:
+The toolchain comes from devbox (`devbox.json` pins `go@1.27`); there is no system Go install to rely on. A stale shell will not see `go`, so either enter `devbox shell` or prefix commands:
 
-- `devenv shell -- dune build`
-- `devenv shell -- dune runtest`
-- `devenv shell -- dune exec absensi -- <header_name> <csv1> <csv2>`
-- Single test executable: `devenv shell -- dune exec ./test/test_csv.exe`
-- Format check: `devenv shell -- dune build @fmt` (`--auto-promote` to rewrite; `.ocamlformat` pins 0.29.0).
+- `devbox run build` — builds `./absensi`
+- `devbox run test` — `go test ./...`
+- `devbox run vet` — `go vet ./...`
+- `devbox run fmt` — `gofmt -l .`
+- `devbox run -- go test ./internal/csvdiff -run TestSelectMissing -v` — single package/tests
+- `devbox run -- go run . id a.csv b.csv`
 
 ## Conventions and gotchas
 
-- Error handling uses `Result`, not exceptions. Do not add `raise`/`failwith` to `lib/` or `bin/`; the only `try ... with` allowed is the ocaml-csv boundary in `bin/main.ml` (`Sys_error`, `Csv.Failure`), which converts immediately to `failure`.
-- CSV parsing/serialization must stay on ocaml-csv (`Csv` module), never a hand-rolled parser. It is supplied via `ocamlPackages.csv` in `devenv.nix`.
-- Load with `~strip:false`; stripping whitespace changes which keys match.
-- Matching is exact string equality on the first occurrence of `header_name`; csv1's header is echoed and duplicate csv1 rows are preserved.
-- Add OCaml libraries by extending `packages` in `devenv.nix` from `config.languages.ocaml.packages` (the module's `languages.ocaml.packages` is a package set, not a list).
-- `.devenv/` is generated and gitignored; never edit it. `devenv.lock` is tracked and regenerated when inputs change. `devenv.local.nix` / `devenv.local.yaml` are gitignored local overrides.
-- The directory is not a git repository yet (`git init` has not been run).
+- Errors are returned, not panicked: `main.go` never calls `panic` and no code calls `log.Fatal`; failures flow through `*failure` (`code` + `err`) and `report`.
+- Exit codes: 0 success, 1 I/O (open/read/write), 2 usage, malformed CSV, or missing column. `report` defaults to 1 for errors that carry no code; keep the mapping in `run` explicit.
+- CSV parsing/serialization must stay on `encoding/csv`. Do not hand-roll a parser, and do not enable `TrimLeadingSpace`: whitespace changes which keys match.
+- `FieldsPerRecord = -1` is deliberate: ragged rows are accepted and a short row compares as `""` for the missing column, matching the original tool.
+- Matching is exact string equality on the first occurrence of `header_name`; csv1's header is echoed, csv1 row order and duplicate rows are preserved. An empty csv2 is not an error; an empty csv1 is.
+- csv2 is required to contain the column whenever it has a header row; a missing column is an error even when csv2 has no data rows.
+- The CLI writes through `bufio` + `csv.Writer`; check `Writer.Error()` before flushing, and return write failures (including `EPIPE`) as exit code 1.
+- `.devbox/` is generated and gitignored; never edit it. `devbox.lock` is tracked and regenerated when `devbox.json` changes. Do not add packages by hand-editing the lock.

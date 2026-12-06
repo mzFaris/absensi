@@ -1,6 +1,6 @@
 # absensi
 
-Small OCaml CLI that reports rows present in one CSV but absent from another.
+Small Go CLI that reports rows present in one CSV but absent from another.
 
 ```
 absensi <header_name> <csv1> <csv2>
@@ -34,59 +34,49 @@ id,name,dept
 3,"Carol, Jr.",Eng
 ```
 
-Quoted fields with commas, escaped quotes, and embedded newlines are handled by [ocaml-csv](https://github.com/Chris00/ocaml-csv).
+CSV parsing and serialization use the Go standard library (`encoding/csv`). Quoted fields with commas, escaped quotes, and embedded newlines are handled; rows with fewer columns than the header are allowed and compare as empty values.
 
 ## Build and test
 
-The toolchain is provided by [devenv](https://devenv.sh); `opam` is not used.
+The Go toolchain is provided by [devbox](https://www.jetify.com/devbox); no system Go install is required.
 
 ```sh
-devenv shell
-
-dune build
-dune runtest
-dune exec absensi -- id a.csv b.csv
-dune build @fmt          # dune build @fmt --auto-promote to rewrite
+devbox install          # fetch the pinned toolchain once
+devbox run build        # builds ./absensi
+devbox run test         # go test ./...
+devbox run vet          # go vet ./...
+devbox run fmt          # gofmt -l . (lists files that need formatting)
 ```
 
-The built binary is also available at `_build/install/default/bin/absensi`.
+For an interactive shell with `go` on `PATH`, use `devbox shell`. Individual commands can also be run directly with `devbox run -- go test ./...`.
 
 ## Install
 
-Install per-user into `~/.local` (no root or opam required):
+Build with devbox and copy the binary somewhere on `PATH`:
 
 ```sh
-devenv shell
-
-dune build
-dune install --prefix "$HOME/.local"
+devbox run build
+install -Dm755 absensi ~/.local/bin/absensi
 ```
 
-This creates `~/.local/bin/absensi`. Make sure that directory is on your `PATH`, then run `absensi` from anywhere. Re-run the install after rebuilding, or remove it with:
+Or let the Go toolchain do it:
 
 ```sh
-dune uninstall --prefix "$HOME/.local"
+devbox run -- env GOBIN="$HOME/.local/bin" go install .
 ```
 
-To copy only the executable instead of installing the library metadata:
-
-```sh
-devenv shell -- dune build
-install -Dm755 _build/install/default/bin/absensi ~/.local/bin/absensi
-```
-
-The binary is linked against this devenv/Nix environment, so build it on each machine rather than copying it to a machine without those Nix store paths.
+Remove it with `rm ~/.local/bin/absensi`.
 
 ## Exit codes
 
 | Code | Meaning |
 | ---- | ------- |
 | 0 | Success |
-| 1 | I/O error (for example a missing input file) |
+| 1 | I/O error (for example a missing input file, or a failed write) |
 | 2 | Usage error, malformed CSV, or missing column |
 
 ## Layout
 
-- `lib/csv_diff.ml` — row selection logic
-- `bin/main.ml` — CLI entrypoint
-- `test/test_csv.ml` — unit tests
+- `internal/csvdiff/csvdiff.go` — row selection logic
+- `main.go` — CLI, CSV I/O, and exit code mapping
+- `internal/csvdiff/csvdiff_test.go`, `main_test.go` — unit and end-to-end tests
