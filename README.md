@@ -38,10 +38,9 @@ CSV parsing and serialization use the Go standard library (`encoding/csv`). Quot
 
 ## Build and test
 
-The Go toolchain is provided by [devbox](https://www.jetify.com/devbox); no system Go install is required. Enter the dev shell first, then run the usual Go commands:
+The Go toolchain is provided by [devbox](https://www.jetify.com/devbox); no system Go install is required. Enter the dev shell — it installs the pinned packages on first use — then run the usual Go commands:
 
 ```sh
-devbox install     # fetch the pinned toolchain once
 devbox shell
 
 go build -o absensi .
